@@ -84,7 +84,12 @@ class BatchService {
       const importData = await fs.readJson(inputPath);
       
       if (!this.validateImportData(importData)) {
-        throw new Error('Invalid import file format. Check protocol, src_hostname, src_port and dest_port of each rule');
+        throw new Error('Invalid import file format');
+      }
+
+      const badHost = importData.rules.findIndex(rule => !Utils.validateSourceHost(rule.src_hostname));
+      if (badHost !== -1) {
+        throw new Error(`Rule ${badHost + 1}: src_hostname must be a hostname or IP address (use punycode for international domains)`);
       }
 
       const vmInfo = await this.vmService.getVMInfo(vpsid, host);
@@ -181,10 +186,6 @@ class BatchService {
       }
 
       if (!['HTTP', 'HTTPS', 'TCP'].includes(rule.protocol.toUpperCase())) {
-        return false;
-      }
-
-      if (!Utils.validateSourceHost(rule.src_hostname)) {
         return false;
       }
 

@@ -1,4 +1,5 @@
 const chalk = require('chalk');
+const Utils = require('../lib/utils');
 
 chalk.level = 3;
 
@@ -17,7 +18,7 @@ try {
   };
 }
 
-// Second layer behind Utils.cleanText: lets colour codes through, drops cursor and erase sequences
+// For text that already contains our own colours: keeps colour codes, drops every other control character
 const keepColoursOnly = text => String(text).replace(
   /(\x1b\[[0-9;]*m)|[\x00-\x1f\x7f-\x9f]/g,
   (match, colour) => colour || ''
@@ -37,19 +38,19 @@ class Output {
   }
 
   error(message) {
-    message = keepColoursOnly(message);
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? '✗' : logSymbols.error;
     console.log(`${symbol} ${this.noColor ? message : chalk.red(message)}`);
   }
 
   warning(message) {
-    message = keepColoursOnly(message);
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? '⚠' : logSymbols.warning;
     console.log(`${symbol} ${this.noColor ? message : chalk.yellow(message)}`);
   }
 
   info(message) {
-    message = keepColoursOnly(message);
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? 'ℹ' : logSymbols.info;
     console.log(`${symbol} ${this.noColor ? message : chalk.blue(message)}`);
   }
@@ -68,7 +69,7 @@ class Output {
     if (this.debugMode) {
       console.log(`${this.noColor ? '[DEBUG]' : chalk.magenta('[DEBUG]')} ${message}`);
       if (error && error.stack) {
-        console.log(error.stack.split('\n').map(keepColoursOnly).join('\n'));
+        console.log(error.stack.split('\n').map(line => Utils.cleanText(line)).join('\n'));
       }
     }
   }
@@ -199,7 +200,7 @@ class Output {
   }
 
   printHeader(title) {
-    title = keepColoursOnly(title);
+    title = Utils.cleanText(title);
     if (this.noColor) {
       console.log(`\n=== ${title} ===\n`);
     } else {

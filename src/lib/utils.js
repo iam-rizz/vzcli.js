@@ -41,12 +41,14 @@ class Utils {
     return typeof host === 'string' && host.length <= 253 && /^[A-Za-z0-9_.*:-]+$/.test(host);
   }
 
-  // Removes C0/C1 control characters (terminal escapes) and bidi overrides from text we did not write
+  // Removes control characters (terminal escapes), bidi overrides and invisible characters from text we did not write
   static cleanText(value) {
     if (value === null || value === undefined || ['number', 'boolean'].includes(typeof value)) {
       return value;
     }
-    return String(value).replace(/[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+    return String(value)
+      .replace(/[\t\r\n]+/g, ' ')
+      .replace(/[\x00-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '');
   }
 
   static cleanFields(record) {

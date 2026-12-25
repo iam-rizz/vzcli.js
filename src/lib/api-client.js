@@ -125,7 +125,7 @@ class ApiClient {
       } else {
         return {
           success: false,
-          error: error.message,
+          error: Utils.cleanText(error.message),
           data: null
         };
       }
