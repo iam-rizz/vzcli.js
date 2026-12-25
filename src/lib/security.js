@@ -1,5 +1,11 @@
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const os = require('node:os');
+const path = require('node:path');
+const Utils = require('./utils');
+
+const KEY_LENGTH = 32;
+const FILE_KEY_PREFIX = 'v2:';
 
 let keytar;
 try {
@@ -11,11 +17,9 @@ try {
 class Security {
   serviceName = 'vzcli';
   
-  constructor() {
-    this.machineKey = this.generateMachineKey();
-  }
-
-  generateMachineKey() {
+  // Up to 1.0.3 this was the encryption key. Any local user can compute it, so it is
+  // only used to read old entries before they are re-encrypted.
+  getLegacyKey() {
     const machineId = os.hostname() + os.platform() + os.arch() + os.userInfo().username;
     return crypto.createHash('sha256').update(machineId).digest();
   }
@@ -60,23 +64,63 @@ class Security {
     }
   }
 
+  readFileKey() {
+    const keyPath = Utils.getKeyPath();
+    const key = fs.readFileSync(keyPath);
+    if (key.length !== KEY_LENGTH) {
+      throw new Error(`Invalid encryption key file: ${keyPath}`);
+    }
+    Utils.restrictAccess(keyPath, 0o600);
+    return key;
+  }
+
+  getOrCreateFileKey() {
+    const keyPath = Utils.getKeyPath();
+    fs.mkdirSync(path.dirname(keyPath), { recursive: true, mode: 0o700 });
+
+    let fd;
+    try {
+      fd = fs.openSync(keyPath, 'wx', 0o600);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      return this.readFileKey();
+    }
+
+    try {
+      const key = crypto.randomBytes(KEY_LENGTH);
+      fs.writeFileSync(fd, key);
+      fs.fsyncSync(fd);
+      return key;
+    } catch (error) {
+      fs.unlinkSync(keyPath); // an incomplete key would block every later run
+      throw error;
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  isLegacyEncrypted(encryptedText) {
+    return typeof encryptedText === 'string' && !encryptedText.startsWith(FILE_KEY_PREFIX);
+  }
+
   encrypt(text) {
     const iv = crypto.randomBytes(16);
-    const key = this.machineKey.subarray(0, 32); // Ensure 32 bytes for AES-256
+    const key = this.getOrCreateFileKey();
     const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
     let encrypted = cipher.update(text, 'utf8', 'hex');
     encrypted += cipher.final('hex');
-    return iv.toString('hex') + ':' + encrypted;
+    return FILE_KEY_PREFIX + iv.toString('hex') + ':' + encrypted;
   }
 
   decrypt(encryptedText) {
     try {
-      const parts = encryptedText.split(':');
+      const legacy = this.isLegacyEncrypted(encryptedText);
+      const parts = (legacy ? encryptedText : encryptedText.slice(FILE_KEY_PREFIX.length)).split(':');
       if (parts.length !== 2) return null;
       
       const iv = Buffer.from(parts[0], 'hex');
       const encrypted = parts[1];
-      const key = this.machineKey.subarray(0, 32); // Ensure 32 bytes for AES-256
+      const key = legacy ? this.getLegacyKey() : this.readFileKey();
       
       const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
       let decrypted = decipher.update(encrypted, 'hex', 'utf8');
