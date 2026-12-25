@@ -12,10 +12,25 @@ class Utils {
     return path.join(this.getConfigDir(), 'config.json');
   }
 
+  // Kept outside the config directory so a shared or backed-up config.json does not carry its own key
+  static getKeyPath() {
+    return path.join(os.homedir(), '.local', 'share', 'vzcli', 'secret.key');
+  }
+
   static async ensureConfigDir() {
     const configDir = this.getConfigDir();
-    await fs.ensureDir(configDir);
+    await fs.ensureDir(configDir, { mode: 0o700 });
+    await this.restrictAccess(configDir, 0o700);
     return configDir;
+  }
+
+  // `mode` only applies when a path is created, so paths from older versions need a chmod
+  static async restrictAccess(targetPath, mode) {
+    try {
+      await fs.chmod(targetPath, mode);
+    } catch (error) {
+      console.error(`Warning: could not restrict access to ${targetPath}: ${error.message}`);
+    }
   }
 
   static validateUrl(url) {

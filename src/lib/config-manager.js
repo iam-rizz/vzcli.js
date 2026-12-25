@@ -14,8 +14,10 @@ class ConfigManager {
       await Utils.ensureConfigDir();
       
       if (await fs.pathExists(this.configPath)) {
+        await Utils.restrictAccess(this.configPath, 0o600);
         const data = await fs.readJson(this.configPath);
         this.config = this.validateConfig(data);
+        await this.migrateLegacyCredentials();
       } else {
         this.config = this.getDefaultConfig();
         await this.save();
@@ -31,10 +33,33 @@ class ConfigManager {
   async save() {
     try {
       await Utils.ensureConfigDir();
-      await fs.writeJson(this.configPath, this.config, { spaces: 2 });
+      await fs.writeJson(this.configPath, this.config, { spaces: 2, mode: 0o600 });
       return true;
     } catch (error) {
       return false;
+    }
+  }
+
+  // A failure here must not reach load(), which would fall back to an empty config
+  async migrateLegacyCredentials() {
+    try {
+      let migrated = false;
+
+      for (const host of Object.values(this.config.hosts)) {
+        if (!host.encrypted_data || !this.security.isLegacyEncrypted(host.encrypted_data)) continue;
+
+        const credentials = this.security.decryptCredentials(host.encrypted_data);
+        if (!credentials) continue;
+
+        host.encrypted_data = this.security.encryptCredentials(credentials.apiKey, credentials.apiPassword);
+        migrated = true;
+      }
+
+      if (migrated && !(await this.save())) {
+        throw new Error(`cannot write ${this.configPath}`);
+      }
+    } catch (error) {
+      console.error(`Warning: could not re-encrypt saved credentials: ${error.message}`);
     }
   }
 

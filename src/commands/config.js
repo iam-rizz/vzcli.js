@@ -136,6 +136,10 @@ async function handleAdd(argv, configManager, output) {
 
   if (success) {
     output.success(`Host '${config.name}' added successfully`);
+    const host = await configManager.getHost(config.name);
+    if (host.storage_method !== 'keyring') {
+      output.warning('OS keyring not used. Credentials are stored in an encrypted file protected by file permissions.');
+    }
     if (config.setDefault) {
       output.info(`Set as default host`);
     }
