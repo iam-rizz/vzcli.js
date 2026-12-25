@@ -322,7 +322,7 @@ vzcli batch template --output template.json
 Credentials are stored securely using:
 
 1. **OS Keyring** (Primary) - macOS Keychain, Windows Credential Store, Linux Secret Service
-2. **AES Encryption** (Fallback) - Random key in `~/.local/share/vzcli/secret.key`. The key and `config.json` are readable only by your user; do not share or back them up together
+2. **AES Encryption** (Fallback) - Random key in `~/.local/share/vzcli/secret.key`. On Linux and macOS, the key and `config.json` are readable only by your user. Do not share or back them up together. If the key is lost, add the hosts again
 3. **Interactive Prompt** (Last resort) - Prompt every time
 
 ### Batch Import/Export Format

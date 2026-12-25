@@ -14,7 +14,7 @@ class ConfigManager {
       await Utils.ensureConfigDir();
       
       if (await fs.pathExists(this.configPath)) {
-        await Utils.restrictAccess(this.configPath, 0o600);
+        Utils.restrictAccess(this.configPath, 0o600);
         const data = await fs.readJson(this.configPath);
         this.config = this.validateConfig(data);
         await this.migrateLegacyCredentials();
@@ -55,9 +55,10 @@ class ConfigManager {
         migrated = true;
       }
 
-      if (migrated && !(await this.save())) {
-        throw new Error(`cannot write ${this.configPath}`);
-      }
+      if (!migrated) return;
+      if (!(await this.save())) throw new Error(`cannot write ${this.configPath}`);
+
+      console.error(`Saved credentials were re-encrypted with a new key. If others could read ${this.configPath} before, change the API password.`);
     } catch (error) {
       console.error(`Warning: could not re-encrypt saved credentials: ${error.message}`);
     }

@@ -20,14 +20,14 @@ class Utils {
   static async ensureConfigDir() {
     const configDir = this.getConfigDir();
     await fs.ensureDir(configDir, { mode: 0o700 });
-    await this.restrictAccess(configDir, 0o700);
+    this.restrictAccess(configDir, 0o700);
     return configDir;
   }
 
   // `mode` only applies when a path is created, so paths from older versions need a chmod
-  static async restrictAccess(targetPath, mode) {
+  static restrictAccess(targetPath, mode) {
     try {
-      await fs.chmod(targetPath, mode);
+      if (fs.statSync(targetPath).mode & 0o077) fs.chmodSync(targetPath, mode);
     } catch (error) {
       console.error(`Warning: could not restrict access to ${targetPath}: ${error.message}`);
     }

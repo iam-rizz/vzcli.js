@@ -70,6 +70,7 @@ class Security {
     if (key.length !== KEY_LENGTH) {
       throw new Error(`Invalid encryption key file: ${keyPath}`);
     }
+    Utils.restrictAccess(keyPath, 0o600);
     return key;
   }
 
@@ -77,13 +78,24 @@ class Security {
     const keyPath = Utils.getKeyPath();
     fs.mkdirSync(path.dirname(keyPath), { recursive: true, mode: 0o700 });
 
+    let fd;
     try {
-      const key = crypto.randomBytes(KEY_LENGTH);
-      fs.writeFileSync(keyPath, key, { mode: 0o600, flag: 'wx' });
-      return key;
+      fd = fs.openSync(keyPath, 'wx', 0o600);
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       return this.readFileKey();
+    }
+
+    try {
+      const key = crypto.randomBytes(KEY_LENGTH);
+      fs.writeSync(fd, key);
+      fs.fsyncSync(fd);
+      return key;
+    } catch (error) {
+      fs.unlinkSync(keyPath); // an incomplete key would block every later run
+      throw error;
+    } finally {
+      fs.closeSync(fd);
     }
   }
 

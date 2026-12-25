@@ -322,7 +322,7 @@ vzcli batch template --output template.json
 Kredensial disimpan dengan aman menggunakan:
 
 1. **OS Keyring** (Utama) - macOS Keychain, Windows Credential Store, Linux Secret Service
-2. **Enkripsi AES** (Fallback) - Kunci acak di `~/.local/share/vzcli/secret.key`. Kunci dan `config.json` hanya bisa dibaca user Anda; jangan membagikan atau mem-backup keduanya bersamaan
+2. **Enkripsi AES** (Fallback) - Kunci acak di `~/.local/share/vzcli/secret.key`. Di Linux dan macOS, kunci dan `config.json` hanya bisa dibaca user Anda. Jangan membagikan atau mem-backup keduanya bersamaan. Jika kunci hilang, tambahkan ulang host
 3. **Prompt Interaktif** (Terakhir) - Prompt setiap kali
 
 ### Format Batch Import/Export
