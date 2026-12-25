@@ -2,6 +2,7 @@ const axios = require('axios');
 const pkg = require('../../package.json');
 const Output = require('../ui/output');
 const Progress = require('../ui/progress');
+const Utils = require('../lib/utils');
 
 exports.command = 'update';
 exports.desc = 'Check for updates from npm registry';
@@ -75,7 +76,7 @@ async function checkForUpdates() {
     let latestVersion, releaseNotes = [];
 
     if (registryResponse.status === 'fulfilled') {
-      latestVersion = registryResponse.value.data.version;
+      latestVersion = Utils.cleanText(registryResponse.value.data.version);
     } else {
       throw new Error('Failed to fetch version from npm registry');
     }
@@ -86,7 +87,7 @@ async function checkForUpdates() {
         releaseNotes = release.body
           .split('\n')
           .filter(line => line.trim() && !line.startsWith('#'))
-          .map(line => line.replace(/^[-*]\s*/, '').trim())
+          .map(line => Utils.cleanText(line.replace(/^[-*]\s*/, '')).trim())
           .filter(line => line.length > 0)
           .slice(0, 5);
       }

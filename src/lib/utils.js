@@ -36,6 +36,25 @@ class Utils {
     return ['HTTP', 'HTTPS', 'TCP'].includes(protocol.toUpperCase());
   }
 
+  // Hostnames, IPv4/IPv6 addresses and wildcards; nothing a terminal would interpret
+  static validateSourceHost(host) {
+    return typeof host === 'string' && host.length <= 253 && /^[A-Za-z0-9_.*:-]+$/.test(host);
+  }
+
+  // Removes control characters (terminal escapes), bidi overrides and invisible characters from text we did not write
+  static cleanText(value) {
+    if (value === null || value === undefined || ['number', 'boolean'].includes(typeof value)) {
+      return value;
+    }
+    return String(value)
+      .replace(/[\t\r\n]+/g, ' ')
+      .replace(/[\x00-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '');
+  }
+
+  static cleanFields(record) {
+    return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, this.cleanText(value)]));
+  }
+
   static formatBytes(bytes) {
     if (bytes === 0) return '0 B';
     const k = 1024;

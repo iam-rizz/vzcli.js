@@ -1,4 +1,5 @@
 const chalk = require('chalk');
+const Utils = require('../lib/utils');
 
 chalk.level = 3;
 
@@ -17,6 +18,12 @@ try {
   };
 }
 
+// For text that already contains our own colours: keeps colour codes, drops every other control character
+const keepColoursOnly = text => String(text).replace(
+  /(\x1b\[[0-9;]*m)|[\x00-\x1f\x7f-\x9f]/g,
+  (match, colour) => colour || ''
+);
+
 class Output {
   constructor(options = {}) {
     this.noColor = options.color === false;
@@ -25,21 +32,25 @@ class Output {
   }
 
   success(message) {
+    message = keepColoursOnly(message);
     const symbol = this.noColor ? '✓' : logSymbols.success;
     console.log(`${symbol} ${this.noColor ? message : chalk.green(message)}`);
   }
 
   error(message) {
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? '✗' : logSymbols.error;
     console.log(`${symbol} ${this.noColor ? message : chalk.red(message)}`);
   }
 
   warning(message) {
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? '⚠' : logSymbols.warning;
     console.log(`${symbol} ${this.noColor ? message : chalk.yellow(message)}`);
   }
 
   info(message) {
+    message = Utils.cleanText(message);
     const symbol = this.noColor ? 'ℹ' : logSymbols.info;
     console.log(`${symbol} ${this.noColor ? message : chalk.blue(message)}`);
   }
@@ -58,7 +69,7 @@ class Output {
     if (this.debugMode) {
       console.log(`${this.noColor ? '[DEBUG]' : chalk.magenta('[DEBUG]')} ${message}`);
       if (error && error.stack) {
-        console.log(error.stack);
+        console.log(error.stack.split('\n').map(line => Utils.cleanText(line)).join('\n'));
       }
     }
   }
@@ -81,8 +92,8 @@ class Output {
     allKeys.forEach(key => {
       const headerLength = key.length;
       const maxDataLength = Math.max(...data.map(row => {
-        const value = row[key];
-        const cleanValue = typeof value === 'string' ? value.replace(/\x1B\[[0-9;]*m/g, '') : String(value || '');
+        const value = keepColoursOnly(row[key] || '');
+        const cleanValue = value.replace(/\x1B\[[0-9;]*m/g, '');
         return cleanValue.length;
       }));
       columnWidths[key] = Math.max(headerLength, maxDataLength, 3);
@@ -95,8 +106,8 @@ class Output {
 
     data.forEach(row => {
       const dataRow = allKeys.map(key => {
-        const value = row[key] || '';
-        const cleanValue = typeof value === 'string' ? value.replace(/\x1B\[[0-9;]*m/g, '') : String(value);
+        const value = keepColoursOnly(row[key] || '');
+        const cleanValue = value.replace(/\x1B\[[0-9;]*m/g, '');
         const padding = columnWidths[key] - cleanValue.length;
         return value + ' '.repeat(Math.max(0, padding));
       }).join(' │ ');
@@ -189,6 +200,7 @@ class Output {
   }
 
   printHeader(title) {
+    title = Utils.cleanText(title);
     if (this.noColor) {
       console.log(`\n=== ${title} ===\n`);
     } else {

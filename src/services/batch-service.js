@@ -4,6 +4,7 @@ const ForwardService = require('./forward-service');
 const VmService = require('./vm-service');
 const Output = require('../ui/output');
 const Progress = require('../ui/progress');
+const Utils = require('../lib/utils');
 
 class BatchService {
   constructor(options = {}) {
@@ -86,12 +87,17 @@ class BatchService {
         throw new Error('Invalid import file format');
       }
 
+      const badHost = importData.rules.findIndex(rule => !Utils.validateSourceHost(rule.src_hostname));
+      if (badHost !== -1) {
+        throw new Error(`Rule ${badHost + 1}: src_hostname must be a hostname or IP address (use punycode for international domains)`);
+      }
+
       const vmInfo = await this.vmService.getVMInfo(vpsid, host);
       if (!vmInfo) {
         throw new Error(`VM ${vpsid} not found`);
       }
 
-      const destIp = this.forwardService.extractVMIP(vmInfo);
+      const destIp = Utils.cleanText(this.forwardService.extractVMIP(vmInfo));
       if (!destIp) {
         throw new Error('Could not determine VM internal IP');
       }
@@ -150,7 +156,7 @@ class BatchService {
         const tableData = failedRules.map(result => ({
           Protocol: result.rule.protocol,
           Source: `${result.rule.src_hostname}:${result.rule.src_port}`,
-          Destination: `${result.rule.dest_ip}:${result.rule.dest_port}`,
+          Destination: `${destIp}:${result.rule.dest_port}`,
           Error: result.error
         }));
 

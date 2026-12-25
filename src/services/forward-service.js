@@ -4,6 +4,7 @@ const VmService = require('./vm-service');
 const Output = require('../ui/output');
 const Prompts = require('../ui/prompts');
 const Progress = require('../ui/progress');
+const Utils = require('../lib/utils');
 
 class ForwardService {
   constructor(options = {}) {
@@ -378,7 +379,7 @@ class ForwardService {
       ruleItems = Object.values(data.haproxydata);
     }
 
-    return ruleItems.map(rule => ({
+    return ruleItems.map(rule => Utils.cleanFields({
       vdfid: rule.vdfid || rule.id,
       protocol: rule.protocol?.toUpperCase() || 'TCP',
       src_hostname: rule.src_hostname || '',
