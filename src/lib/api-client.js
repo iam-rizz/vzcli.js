@@ -1,5 +1,6 @@
 const axios = require('axios');
 const qs = require('node:querystring');
+const Utils = require('./utils');
 
 class ApiClient {
   constructor(apiUrl, apiKey, apiPassword) {
@@ -71,7 +72,7 @@ class ApiClient {
           if (errorMessages.length > 0) {
             return {
               success: false,
-              error: errorMessages.join(', '),
+              error: Utils.cleanText(errorMessages.join(', ')),
               data: response.data
             };
           }
@@ -91,7 +92,7 @@ class ApiClient {
         } else if (response.data.error) {
           return {
             success: false,
-            error: response.data.error || 'Unknown API error',
+            error: Utils.cleanText(response.data.error) || 'Unknown API error',
             data: response.data
           };
         } else {

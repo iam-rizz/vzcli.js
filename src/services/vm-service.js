@@ -2,6 +2,7 @@ const ApiClient = require('../lib/api-client');
 const ConfigManager = require('../lib/config-manager');
 const Output = require('../ui/output');
 const Progress = require('../ui/progress');
+const Utils = require('../lib/utils');
 
 class VmService {
   constructor(options = {}) {
@@ -158,7 +159,7 @@ class VmService {
       const diskGB = vm.space || vm.disk || vm.hdd || 0;
       const bandwidthGB = vm.bandwidth || vm.bw || 0;
 
-      return {
+      return Utils.cleanFields({
         vpsid: vm.vpsid,
         hostname: vm.hostname || `vm-${vm.vpsid}`,
         status: vm.status === 1 ? 'up' : 'down',
@@ -169,7 +170,7 @@ class VmService {
         bandwidth: bandwidthGB,
         cpu: vm.cpu || 0,
         // uptime: vm.uptime || 0
-      };
+      });
     });
   }
 

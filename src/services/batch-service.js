@@ -4,6 +4,7 @@ const ForwardService = require('./forward-service');
 const VmService = require('./vm-service');
 const Output = require('../ui/output');
 const Progress = require('../ui/progress');
+const Utils = require('../lib/utils');
 
 class BatchService {
   constructor(options = {}) {
@@ -83,7 +84,7 @@ class BatchService {
       const importData = await fs.readJson(inputPath);
       
       if (!this.validateImportData(importData)) {
-        throw new Error('Invalid import file format');
+        throw new Error('Invalid import file format. Check protocol, src_hostname, src_port and dest_port of each rule');
       }
 
       const vmInfo = await this.vmService.getVMInfo(vpsid, host);
@@ -91,7 +92,7 @@ class BatchService {
         throw new Error(`VM ${vpsid} not found`);
       }
 
-      const destIp = this.forwardService.extractVMIP(vmInfo);
+      const destIp = Utils.cleanText(this.forwardService.extractVMIP(vmInfo));
       if (!destIp) {
         throw new Error('Could not determine VM internal IP');
       }
@@ -150,7 +151,7 @@ class BatchService {
         const tableData = failedRules.map(result => ({
           Protocol: result.rule.protocol,
           Source: `${result.rule.src_hostname}:${result.rule.src_port}`,
-          Destination: `${result.rule.dest_ip}:${result.rule.dest_port}`,
+          Destination: `${destIp}:${result.rule.dest_port}`,
           Error: result.error
         }));
 
@@ -180,6 +181,10 @@ class BatchService {
       }
 
       if (!['HTTP', 'HTTPS', 'TCP'].includes(rule.protocol.toUpperCase())) {
+        return false;
+      }
+
+      if (!Utils.validateSourceHost(rule.src_hostname)) {
         return false;
       }
 
