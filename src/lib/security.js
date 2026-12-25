@@ -88,7 +88,7 @@ class Security {
 
     try {
       const key = crypto.randomBytes(KEY_LENGTH);
-      fs.writeSync(fd, key);
+      fs.writeFileSync(fd, key);
       fs.fsyncSync(fd);
       return key;
     } catch (error) {
